@@ -1,0 +1,55 @@
+name: Build apps
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt -r requirements-glass.txt
+      - run: python tools/make_icon.py
+      - run: pyinstaller --noconfirm MusicRPC.spec
+      - name: Zip app
+        run: ditto -c -k --keepParent "dist/Music RPC.app" MusicRPC-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MusicRPC-macOS
+          path: MusicRPC-macOS.zip
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: MusicRPC-macOS.zip
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      - run: python tools/make_icon.py
+      - run: pyinstaller --noconfirm MusicRPC.spec
+      - name: Zip exe
+        shell: pwsh
+        run: Compress-Archive -Path dist/MusicRPC.exe -DestinationPath MusicRPC-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MusicRPC-Windows
+          path: MusicRPC-Windows.zip
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: MusicRPC-Windows.zip
