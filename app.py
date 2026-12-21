@@ -28,7 +28,7 @@ from system import (
     set_login_item,
 )
 
-CREATOR = "ayanossay"
+CREATOR = "ayanoosay"
 STATUS_TEXT = {
     "stopped": ("#8e8e93", "Paused"),
     "connecting": ("#ff9f0a", "Connecting…"),

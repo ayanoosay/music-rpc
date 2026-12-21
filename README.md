@@ -80,4 +80,4 @@ MIT
 
 ---
 
-Made with love <3 by **ayanossay**.
+Made with love <3 by **ayanoosay**.
