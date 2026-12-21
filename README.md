@@ -4,44 +4,52 @@
 
 A small **macOS and Windows** app (Dock / menu bar or system tray, with a glass window) that shows what you're listening to in Apple Music as a **"Listening to"** status on Discord, with album art (animated when Apple has motion artwork), a progress bar and live synced lyrics. It can also show songs playing on your phone through an iOS Shortcut.
 
-## Install
+**Download, open, play music. No setup required.**
+
+## Download
+
+Grab the latest build from [Releases](../../releases).
+
+| Your computer | File |
+|---|---|
+| Mac with Apple Silicon (M1, M2, M3, M4) | `MusicRPC-macOS-AppleSilicon.zip` |
+| Mac with an Intel processor | `MusicRPC-macOS-Intel.zip` |
+| Windows 10 / 11 | `MusicRPC-Windows.zip` |
+
+Not sure which Mac you have? Click the  menu → **About This Mac**. It says either "Chip: Apple M…" or "Processor: Intel…".
+
+## Getting started
+
+1. Open **Music RPC** and play something in Apple Music.
+2. That's it. Your Discord status shows **"Listening to Apple Music"** automatically.
+
+On macOS you'll be asked whether Music RPC may control Music, so click **OK**. If you missed it, enable it in **System Settings → Privacy & Security → Automation**.
+
+Make sure Discord → Settings → **Activity Privacy** → "Share my activity" is on and you're not set to Invisible.
+
+## First launch: allow the app
+
+The app isn't signed with a paid Apple or Microsoft certificate, so your system will warn you the first time. It's safe to open, and all the source code is in this repo.
 
 ### macOS
 
-**Download:** grab `MusicRPC-macOS.zip` from [Releases](../../releases), unzip it and drag **Music RPC.app** to Applications.
-
-The app isn't signed with an Apple developer certificate, so macOS will block the first launch. Right-click the app → **Open** → **Open**. If macOS says it's damaged, run:
+1. Unzip and drag **Music RPC.app** into **Applications**.
+2. Double-click it. macOS says it can't be opened. Click **Done**.
+3. Open **System Settings → Privacy & Security**, scroll to the Security section and click **Open Anyway** next to Music RPC. Confirm with your password or Touch ID.
+   (On older macOS you can instead right-click the app → **Open** → **Open**.)
+4. If macOS says the app is **"damaged"**, run this in Terminal:
 
 ```bash
 xattr -cr "/Applications/Music RPC.app"
 ```
 
-**Or run from source** (Python 3.10+):
-
-```bash
-pip install -r requirements.txt -r requirements-glass.txt
-python3 app.py
-```
-
-**Or build the app yourself:** `./build.sh` creates `dist/Music RPC.app`.
+If macOS says the app **"isn't compatible with this Mac"**, you downloaded the wrong version. Use the Intel build on Intel Macs and the Apple Silicon build on M-series Macs.
 
 ### Windows
 
-**Download:** grab `MusicRPC-Windows.zip` from [Releases](../../releases) and run `MusicRPC.exe`. SmartScreen may warn because the app isn't signed: **More info → Run anyway**.
-
-**Or run from source** (Python 3.10+): `pip install -r requirements.txt` then `python app.py`.
-**Or build it yourself:** run `build.bat` to create `dist\MusicRPC.exe`.
+Unzip and run `MusicRPC.exe`. If SmartScreen shows "Windows protected your PC", click **More info → Run anyway**.
 
 On Windows the app reads what's playing from the Windows media controls, so it works with the **Apple Music app** and **iTunes**. Turn on *Accept any media player* in Settings to use it with other players too. The glass look uses Acrylic on Windows 11 22H2 or newer; older versions get a solid window.
-
-## First-time setup
-
-1. Go to <https://discord.com/developers/applications> and create an application. Its **name** is what shows as "Listening to ___".
-2. Under **Rich Presence → Art Assets**, upload an image with the key `apple_music`. It's used when no cover is found.
-3. Open Music RPC → **Settings** and paste the application's **ID**.
-4. Play something in Apple Music. On macOS, you're asked whether Music RPC may control Music, so click **OK**. If you missed it, enable it in System Settings → Privacy & Security → Automation.
-
-Make sure Discord → Settings → **Activity Privacy** → "Share my activity" is on and you're not set to Invisible.
 
 ## Features
 
@@ -64,9 +72,52 @@ Last.fm and Spotify keys are optional because the other sources need no key.
 
 Apple doesn't offer motion artwork through its public API, so Music RPC reads it from the album's page on music.apple.com, lets the bundled ffmpeg turn a few seconds of it into a small looping GIF, and uploads that GIF to [catbox.moe](https://catbox.moe) because Discord needs a public image link. Results are remembered per album (`animated_cache.json`), so it happens once. The normal cover shows right away and swaps to the GIF when it's ready. Your own custom artwork always wins, and you can switch the feature off in Settings. Since it relies on Apple's website layout, it may stop working if Apple changes it; the app then simply keeps the normal cover.
 
+## Custom artwork
+
+You can replace the cover for any album or song with your own image or GIF:
+
+1. Upload your image or GIF to Imgur through <https://uploadimgur.com/>.
+2. Copy the **direct link** to the file. It should look like `https://i.imgur.com/xxxxxxx.gif` and end in `.gif`, `.png` or `.jpg`, not an `imgur.com/gallery/...` page link.
+3. In Music RPC, open the **Artwork** tab and click **Add**.
+4. In **Album or song**, type the title exactly as it appears in your player. In **Image URL**, paste the link.
+5. Click **Save & apply**.
+
+Your custom artwork always takes priority over the automatic cover and the animated Apple Music artwork.
+
+## Optional: use your own Discord application
+
+Music RPC ships with a default Discord application, so you don't need this. Do it only if you want a custom name in the status ("Listening to ___") or your own fallback image:
+
+1. Create an application at <https://discord.com/developers/applications>. Its **name** is what shows in the status.
+2. Under **Rich Presence → Art Assets**, upload an image with the key `apple_music`. It's used when no cover is found.
+3. Open Music RPC → **Settings** and paste the application's **ID**.
+
 ## Phone support
 
 Open the **Phone** tab, copy the URL, and use it in an iOS Shortcut with **Get Contents of URL**. Fill in song, artist, album and duration. Your phone must be on the same Wi-Fi. The URL includes a secret token, so don't share it.
+
+## Run from source
+
+Needs Python 3.10+.
+
+**macOS:**
+
+```bash
+pip install -r requirements.txt -r requirements-glass.txt
+python3 app.py
+```
+
+**Windows:**
+
+```bash
+pip install -r requirements.txt
+python app.py
+```
+
+## Build it yourself
+
+- **macOS:** run `./build.sh` to create `dist/Music RPC.app`.
+- **Windows:** run `build.bat` to create `dist\MusicRPC.exe`.
 
 ## Where things are stored
 
@@ -74,12 +125,14 @@ Settings, including any API keys, are saved to `~/Library/Application Support/Mu
 
 ## Releasing
 
-Push a tag like `v1.1.0` and GitHub Actions builds the macOS and Windows apps and attaches them to a release.
+Push a tag like `v1.1.0` and GitHub Actions builds the macOS (Apple Silicon and Intel) and Windows apps and attaches them to a release.
+
+## Credits
+
+Made with love <3 by **ayanoosay**.
+
+Window refresh, animated artwork and the Windows port were built together with Claude. Synced lyrics from [LRCLIB](https://lrclib.net). Artwork from iTunes, Deezer, Last.fm, Spotify and MusicBrainz.
 
 ## License
 
 MIT
-
----
-
-Made with love <3 by **ayanoosay**.
