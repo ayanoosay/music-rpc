@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+build/
+dist/
+config.json
+.DS_Store
+icon.icns
+icon.iconset/
+
+icon.ico
+icon.png
