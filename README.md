@@ -1,5 +1,7 @@
 # Music RPC
 
+<img width="250" height="340" alt="Screenshot 2026-12-21 at 01 20 46" src="https://github.com/user-attachments/assets/1738ad15-7e77-4260-acbd-c1b4f64a5165" />
+
 A small **macOS and Windows** app (Dock / menu bar or system tray, with a glass window) that shows what you're listening to in Apple Music as a **"Listening to"** status on Discord, with album art (animated when Apple has motion artwork), a progress bar and live synced lyrics. It can also show songs playing on your phone through an iOS Shortcut.
 
 ## Install
