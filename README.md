@@ -53,24 +53,24 @@ Features
  * Lyrics: Live synced lyrics via LRCLIB
  * Resilience: Automatic Discord reconnection and stale socket cleanup
  * Lifecycle options: Launch at login (packaged builds) and macOS Menu bar only mode (hides the Dock icon)
-How animated artwork works
+### How animated artwork works
 Apple's public API does not expose motion artwork, so Music RPC:
  * Reads motion art from the album's music.apple.com page.
  * Uses the bundled ffmpeg to render a short looping GIF.
  * Uploads the GIF to catbox.moe for a public Discord image URL.
 Results are cached per album in animated_cache.json so conversion only runs once. The static cover displays immediately and swaps in once ready. Custom artwork takes precedence, and the feature can be disabled in Settings. Because it depends on Apple's web layout, changes on Apple's side can cause it to fall back to static covers.
-Custom artwork
+### Custom artwork
 Override any Apple Music album or track cover:
  * Upload your image or GIF via uploadimgur.com.
  * Copy the direct file URL (e.g. https://i.imgur.com/xxxxxxx.gif ending in .gif, .png, or .jpg, not a gallery page).
  * Open Artwork → Add, enter the exact album or track title, paste the URL, and click Save & apply.
-Custom artwork always overrides both lookup results and animated Apple Music covers.
+#### Custom artwork always overrides both lookup results and animated Apple Music covers.
 Optional: custom Discord application
 A default Discord application is bundled. Only configure your own if you want a custom "Listening to ___" label or fallback asset:
  * Create an app at discord.com/developers/applications (its name becomes the status label).
  * Under Rich Presence → Art Assets, upload a fallback image named apple_music.
  * Paste the Application ID into Settings inside Music RPC.
-iPhone playback (same Wi-Fi)
+### iPhone playback (same Wi-Fi)
 Open the Phone tab, copy the endpoint URL (contains a secret token — do not share it), and configure an iOS Shortcut with Get Contents of URL sending track, artist, album, and duration.
 Development
 Requires Python 3.10+.
