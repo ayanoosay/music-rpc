@@ -24,6 +24,8 @@ import requests
 MOTION_KEYS = ("motionDetailSquare", "motionSquareVideo1x1", "motionDetailTall", "motionTallVideo3x4")
 NEGATIVE_TTL = 7 * 24 * 3600     # re-check albums without motion art after a week
 MAX_GIF_BYTES = 8 * 1024 * 1024  # keep Discord happy
+IMGUR = "https://api.imgur.com/3/image"
+IMGBB = "https://api.imgbb.com/1/upload"
 CATBOX = "https://catbox.moe/user/api.php"
 LITTERBOX = "https://litterbox.catbox.moe/resources/internals/api.php"
 
@@ -136,22 +138,86 @@ def video_to_gif(ffmpeg, source, out_path):
     return False
 
 
-def upload_gif(http, path):
-    """Returns (url, expires_timestamp). expires is 0 for permanent hosting."""
+def upload_gif(http, path, keys=None, log=None):
+    return upload_file(http, path, "image/gif", keys, log)
+
+
+def upload_imgbb(http, path, mime, key, log=None):
+    """Upload through ImgBB's API (free account + API key). Returns a direct i.ibb.co link or None."""
+    if not key:
+        return None
+    try:
+        with open(path, "rb") as f:
+            r = http.post(IMGBB, params={"key": key},
+                          files={"image": (os.path.basename(path), f, mime)}, timeout=60)
+        try:
+            body = r.json()
+        except ValueError:
+            body = {}
+        url = (body.get("data") or {}).get("url")
+        if r.status_code == 200 and isinstance(url, str) and url.startswith("https://"):
+            return url
+        if log:
+            err = body.get("error")
+            msg = err.get("message") if isinstance(err, dict) else None
+            log(f"ImgBB upload failed (HTTP {r.status_code}{': ' + msg if isinstance(msg, str) else ''}); "
+                "trying another host.")
+    except Exception as e:
+        if log:
+            log(f"ImgBB upload failed ({type(e).__name__}); trying another host.")
+    return None
+
+
+def upload_imgur(http, path, mime, client_id, log=None):
+    """Anonymous upload through Imgur's official API. Returns a direct i.imgur.com link or None."""
+    if not client_id:
+        return None
+    try:
+        with open(path, "rb") as f:
+            r = http.post(IMGUR, headers={"Authorization": f"Client-ID {client_id}"},
+                          data={"type": "file"},
+                          files={"image": (os.path.basename(path), f, mime)}, timeout=60)
+        try:
+            body = r.json()
+        except ValueError:
+            body = {}
+        link = (body.get("data") or {}).get("link")
+        if (r.status_code == 200 and isinstance(link, str) and link.startswith("https://")
+                and link.lower().split("?")[0].endswith((".gif", ".jpg", ".jpeg", ".png", ".webp"))):
+            return link
+        if log:
+            err = (body.get("data") or {}).get("error")
+            log(f"Imgur upload failed (HTTP {r.status_code}{': ' + str(err) if isinstance(err, str) else ''}); "
+                "trying another host.")
+    except Exception as e:
+        if log:
+            log(f"Imgur upload failed ({type(e).__name__}); trying another host.")
+    return None
+
+
+def upload_file(http, path, mime, keys=None, log=None):
+    """Returns (url, expires_timestamp). expires is 0 for permanent hosting.
+    `keys` = {"imgur": client_id, "imgbb": api_key}; a host without a key is skipped.
+    Order: Imgur, ImgBB, catbox.moe, then a temporary host."""
+    keys = keys or {}
     name = os.path.basename(path)
+    url = (upload_imgur(http, path, mime, keys.get("imgur"), log)
+           or upload_imgbb(http, path, mime, keys.get("imgbb"), log))
+    if url:
+        return url, 0
     try:
         with open(path, "rb") as f:
             r = http.post(CATBOX, data={"reqtype": "fileupload"},
-                          files={"fileToUpload": (name, f, "image/gif")}, timeout=120)
+                          files={"fileToUpload": (name, f, mime)}, timeout=120)
         url = r.text.strip()
         if r.status_code == 200 and url.startswith("https://"):
             return url, 0
     except Exception:
         pass
-    try:  # temporary host as a fallback (kept 72 hours)
+    try:  # temporary host as a last fallback (kept 72 hours)
         with open(path, "rb") as f:
             r = http.post(LITTERBOX, data={"reqtype": "fileupload", "time": "72h"},
-                          files={"fileToUpload": (name, f, "image/gif")}, timeout=120)
+                          files={"fileToUpload": (name, f, mime)}, timeout=120)
         url = r.text.strip()
         if r.status_code == 200 and url.startswith("https://"):
             return url, time.time() + 70 * 3600
@@ -162,8 +228,9 @@ def upload_gif(http, path):
 
 # ───────────────────────── orchestration ─────────────────────────
 class AnimatedArt:
-    def __init__(self, http, cache_path, log):
+    def __init__(self, http, cache_path, log, keys=None):
         self.http, self.cache_path, self.log = http, cache_path, log
+        self.keys = keys or (lambda: {})  # callable, so Settings changes apply live
         self._lock = threading.Lock()
         self._cache = {}
         try:
@@ -232,7 +299,7 @@ class AnimatedArt:
             if not video_to_gif(ffmpeg, pick_variant(self.http, video), out):
                 self.log("Could not convert the animated artwork.")
                 return None
-            url, expires = upload_gif(self.http, out)
+            url, expires = upload_gif(self.http, out, self.keys(), self.log)
         if not url:
             self.log("Could not upload the animated artwork.")
             return None

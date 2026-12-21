@@ -22,8 +22,9 @@ from pypresence.types import ActivityType
 import pypresence.exceptions as pexc
 from werkzeug.serving import make_server
 
+import playerart
 from animated import AnimatedArt
-from settings import APP_DIR
+from settings import APP_DIR, DEFAULTS
 
 logging.getLogger("werkzeug").setLevel(logging.ERROR)
 
@@ -342,13 +343,20 @@ class Engine:
 
         self.rpc = None
         self.art_cache, self.lyrics_cache, self.album_ids = {}, {}, {}
-        self.anim = AnimatedArt(HTTP, str(APP_DIR / "animated_cache.json"), lambda m: self.log(m))
+        self.player_art = {}
+        self.anim = AnimatedArt(HTTP, str(APP_DIR / "animated_cache.json"), lambda m: self.log(m),
+                                keys=self.host_keys)
         self.warned_automation = False
         self.phone_lock = threading.Lock()
         self.phone = {"ident": None, "song": "", "artist": "", "album": "",
                       "dur": 0.0, "start": 0.0, "expires": 0.0}
         self._reset_song()
         self._last_status = None
+
+    def host_keys(self):
+        """Image-host credentials from Settings, falling back to the ones shipped as defaults."""
+        return {k: (self.cfg.get(name) or "").strip() or DEFAULTS[name]
+                for k, name in (("imgur", "imgur_client_id"), ("imgbb", "imgbb_api_key"))}
 
     # ---- lifecycle ----
     @property
@@ -621,6 +629,40 @@ class Engine:
             self.force_push = True
             self.log("Using animated artwork.")
 
+    def _start_player_art(self, key, t):
+        """No cover found online (e.g. a brand-new release)? Use the one from the player itself.
+        Runs in the background; the placeholder shows meanwhile."""
+        if (t["source"] != "local" or not self.cfg.get("player_art_fallback")
+                or self.static_img != self.cfg.get("fallback_image")):
+            return
+        threading.Thread(target=self._player_art_worker, args=(key, t, self._stop), daemon=True).start()
+
+    def _player_art_worker(self, key, t, stop):
+        ident = (primary_artist(t["artist"]).lower(), (t["album"] or t["title"]).lower())
+        try:
+            now = time.time()
+            e = self.player_art.get(ident)
+            if e and e["url"] and (not e["expires"] or e["expires"] > now):
+                url = e["url"]
+            elif e and not e["url"] and now < e["retry_after"]:
+                return  # failed a moment ago, don't hammer the upload host
+            else:
+                url, expires = playerart.fetch(HTTP, t["title"], bool(self.cfg.get("win_any_player")), self.log,
+                                                 self.host_keys())
+                if url:
+                    self.player_art[ident] = {"url": url, "expires": expires}
+                else:
+                    self.player_art[ident] = {"url": None, "retry_after": now + 120}
+        except Exception as ex:
+            self.log(f"Cover from the player failed ({type(ex).__name__}).")
+            return
+        if url and not stop.is_set() and self.cur_key == key:
+            self.static_img = url
+            if self.img == self.cfg.get("fallback_image"):  # don't override animated artwork
+                self.img = url
+                self.force_push = True
+            self.log("No cover found online, using the one from your player.")
+
     # ---- presence ----
     def _push(self, t, lyric):
         state = lyric or (f"by {t['artist']} on {t['album']}" if t["album"] else f"by {t['artist']}")
@@ -668,6 +710,7 @@ class Engine:
             self._prepare(t)
             self.cur_key, self.last_lyric, self.phone_lyric_time = key, None, 0
             self._start_animation(key, t)
+            self._start_player_art(key, t)
         elif t["source"] == "local" and self.last_start and abs(t["start"] - self.last_start) > 2:
             seeked = True
 

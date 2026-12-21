@@ -498,12 +498,24 @@ class MainWindow(QMainWindow):
         self.f_sp_id = QLineEdit(self.cfg.get("spotify_client_id"))
         self.f_sp_secret = QLineEdit(self.cfg.get("spotify_client_secret"))
         self.f_sp_secret.setEchoMode(QLineEdit.EchoMode.Password)
+        self.f_imgbb = QLineEdit(self.cfg.get("imgbb_api_key"))
+        self.f_imgbb.setPlaceholderText("optional, your own API key")
+        self.f_imgbb.setToolTip("Covers and GIFs are uploaded to ImgBB so Discord can show them. Leave empty to use "
+                                "the built-in key. Get your own free one at api.imgbb.com")
+        self.f_imgur = QLineEdit(self.cfg.get("imgur_client_id"))
+        self.f_imgur.setPlaceholderText("optional, your own Client ID")
+        self.f_imgur.setToolTip("Optional alternative host. Get a free Client ID at api.imgur.com/oauth2/addclient "
+                                "(choose \"Anonymous usage\").")
         self.f_lyrics = QCheckBox("Show synced lyrics in the status")
         self.f_lyrics.setChecked(bool(self.cfg.get("show_lyrics")))
         self.f_anim = QCheckBox("Use animated Apple Music artwork when it exists")
         self.f_anim.setChecked(bool(self.cfg.get("animated_artwork")))
-        self.f_anim.setToolTip("Converts Apple's motion cover to a GIF and uploads it to catbox.moe "
+        self.f_anim.setToolTip("Converts Apple's motion cover to a GIF and uploads it to an image host "
                                "so Discord can show it. Your own custom artwork always wins.")
+        self.f_playerart = QCheckBox("Use the player's own cover when none is found online")
+        self.f_playerart.setChecked(bool(self.cfg.get("player_art_fallback")))
+        self.f_playerart.setToolTip("For new releases that aren't on iTunes/Deezer yet: takes the cover from "
+                                    "Apple Music / your player and uploads it to an image host so Discord can show it.")
         self.f_login = QCheckBox("Launch at login")
         self.f_login.setChecked(bool(self.cfg.get("launch_at_login")))
         if not can_launch_at_login():
@@ -536,7 +548,10 @@ class MainWindow(QMainWindow):
             form.addRow("Last.fm key", self.f_lastfm)
             form.addRow("Spotify ID", self.f_sp_id)
             form.addRow("Spotify secret", self.f_sp_secret)
+            form.addRow("ImgBB API key", self.f_imgbb)
+            form.addRow("Imgur Client ID", self.f_imgur)
             form.addRow("", self.f_anim)
+            form.addRow("", self.f_playerart)
             form.addRow("", self.f_lyrics)
             il.addWidget(card)
             hint = QLabel("Last.fm and Spotify are optional. Artwork also comes from iTunes, Deezer and MusicBrainz.")
@@ -725,7 +740,9 @@ class MainWindow(QMainWindow):
             discord_id=discord_id, fallback_image=self.f_fallback.text().strip() or "apple_music",
             lastfm_key=self.f_lastfm.text().strip(), spotify_client_id=self.f_sp_id.text().strip(),
             spotify_client_secret=self.f_sp_secret.text().strip(),
+            imgur_client_id=self.f_imgur.text().strip(), imgbb_api_key=self.f_imgbb.text().strip(),
             show_lyrics=self.f_lyrics.isChecked(), animated_artwork=self.f_anim.isChecked(),
+            player_art_fallback=self.f_playerart.isChecked(),
             launch_at_login=self.f_login.isChecked(), menu_bar_only=self.f_menubar.isChecked(),
             win_any_player=self.f_anyplayer.isChecked(), bg_opacity=self.f_opacity.value(),
             webhook_enabled=self.f_hook_on.isChecked(), webhook_port=self.f_port.value(),

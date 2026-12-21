@@ -25,6 +25,12 @@ DEFAULTS = {
     "launch_at_login": False,
     "menu_bar_only": False,        # macOS: hide the Dock icon, keep the menu bar icon
     "animated_artwork": True,      # look for Apple Music motion artwork and show it as a GIF
+    # Imgur "Client ID" for anonymous uploads of GIFs / covers (https://api.imgur.com/oauth2/addclient).
+    # Paste yours between the quotes to ship it as the default; users can override it in Settings.
+    "imgur_client_id": "",
+    # ImgBB API key (free account, https://api.imgbb.com/). Same idea: ship a default or let users set their own.
+    "imgbb_api_key": "be18cb92e41ac4d86d2ff4af11695200",
+    "player_art_fallback": True,   # no cover found online (new release)? use the one from the player
     "win_any_player": False,       # Windows: accept any media player, not just Apple Music/iTunes
     "bg_opacity": 78,              # window tint strength in percent (40-100)
     "custom_artwork": {},
